@@ -1,0 +1,87 @@
+package com.nibedita.vida.service;
+
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class VidaAiService {
+
+    private final String apiKey = System.getenv("OPENAI_API_KEY");
+
+    private final RestClient restClient = RestClient.builder()
+            .baseUrl("https://api.openai.com/v1")
+            .build();
+
+    public String generateResponse(String message) {
+
+        if (message == null || message.isBlank()) {
+            return "Please enter a message so I can help you.";
+        }
+
+        if (apiKey == null || apiKey.isBlank()) {
+            return "Vida AI configuration is missing. Please try again later.";
+        }
+
+        try {
+            Map<?, ?> response = restClient.post()
+                    .uri("/responses")
+                    .header("Authorization", "Bearer " + apiKey)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of(
+                            "model", "gpt-4.1-mini",
+                            "instructions",
+                            """
+                            You are Vida, Nibedita Mahanta's AI buddy.
+                            You are helping visitors explore her portfolio.
+
+                            About Nibedita:
+                            - She completed MCA from Sikkim Manipal University.
+                            - She completed BCA from Utkal University in 2022.
+                            - Her technical skills include Java, SQL, Python,
+                              networking and analytical tools.
+                            - Her projects include an AI-powered product
+                              management project and an automated vulnerability
+                              assessment simulation.
+
+                            Answer politely, naturally and clearly.
+                            Do not invent personal information or experience.
+                            If you do not know something, say so honestly.
+                            """,
+                            "input", message
+                    ))
+                    .retrieve()
+                    .body(Map.class);
+
+            if (response != null) {
+                Object output = response.get("output");
+
+                if (output instanceof List<?> items) {
+                    for (Object item : items) {
+                        if (item instanceof Map<?, ?> itemMap) {
+                            Object content = itemMap.get("content");
+
+                            if (content instanceof List<?> contents) {
+                                for (Object part : contents) {
+                                    if (part instanceof Map<?, ?> partMap
+                                            && "output_text".equals(partMap.get("type"))) {
+                                        return String.valueOf(partMap.get("text"));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return "Sorry, I could not generate a response. Please try again.";
+
+        } catch (RestClientException exception) {
+            return "Sorry, Vida is temporarily unavailable. Please try again later.";
+        }
+    }
+}
