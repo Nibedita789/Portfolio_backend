@@ -6,6 +6,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
 import java.util.Map;
@@ -36,7 +37,7 @@ public class VidaAiService {
         try {
             Map<?, ?> response = restClient.post()
                     .uri("/models/gemini-3.5-flash-lite:generateContent")
-                    .header("x-goog-api-key", apiKey)
+                    .header("x-goog-api-key", apiKey.trim())
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of(
                             "systemInstruction", Map.of(
@@ -97,9 +98,14 @@ public class VidaAiService {
             logger.error("Gemini response did not contain text.");
             return "Sorry, I could not generate a response. Please try again.";
 
+        } catch (RestClientResponseException exception) {
+            logger.error("Gemini API error {}: {}",
+                    exception.getStatusCode(),
+                    exception.getResponseBodyAsString());
+            return "Sorry, Vida is temporarily unavailable. Please try again later.";
+
         } catch (RestClientException exception) {
-            logger.error("Gemini API request failed: {}",
-                    exception.getMessage());
+            logger.error("Gemini API request failed", exception);
             return "Sorry, Vida is temporarily unavailable. Please try again later.";
         }
     }
