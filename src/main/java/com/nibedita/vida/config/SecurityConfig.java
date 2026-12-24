@@ -38,7 +38,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOriginPatterns(List.of(
-            "https://portfolio-lnd52qgl9-kshitishkrishnais-4672.vercel.app",
+            "https://nibedita-portfolio.vercel.app/",
             "https://*.vercel.app",
             "http://localhost:*",
             "http://127.0.0.1:*"
