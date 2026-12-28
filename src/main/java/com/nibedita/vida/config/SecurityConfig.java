@@ -22,14 +22,13 @@ public class SecurityConfig {
             AdminSessionFilter adminSessionFilter) throws Exception {
 
         http
-            .cors(Customizer.withDefaults())
-            .csrf(csrf -> csrf.disable())
-            .authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll())
-            .addFilterBefore(
-                adminSessionFilter,
-                UsernamePasswordAuthenticationFilter.class
-            );
+                .cors(Customizer.withDefaults())
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(auth -> auth
+                        .anyRequest().permitAll())
+                .addFilterBefore(
+                        adminSessionFilter,
+                        UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -38,11 +37,12 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOriginPatterns(List.of(
-            "https://nibedita-portfolio.vercel.app/",
-            "https://*.vercel.app",
-            "http://localhost:*",
-            "http://127.0.0.1:*"
-        ));
+                "https://nibedita-portfolio.vercel.app",
+                "https://nibedita789.github.io",
+                "https://*.vercel.app",
+                "http://localhost:*",
+                "http://127.0.0.1:*"));
+
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
@@ -55,8 +55,7 @@ public class SecurityConfig {
     @Bean
     public FilterRegistrationBean<AdminSessionFilter> adminFilterRegistration(
             AdminSessionFilter filter) {
-        FilterRegistrationBean<AdminSessionFilter> registration =
-            new FilterRegistrationBean<>(filter);
+        FilterRegistrationBean<AdminSessionFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
         return registration;
     }

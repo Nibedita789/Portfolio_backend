@@ -9,10 +9,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/admin")
-@CrossOrigin(
-        origins = "https://nibedita789.github.io",
-        allowCredentials = "true"
-)
 public class AdminController {
 
     private final AdminUserService adminUserService;
@@ -33,20 +29,17 @@ public class AdminController {
                 || request.password().isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Email and password are required"
-            );
+                    "Email and password are required");
         }
 
         boolean valid = adminUserService.verifyLogin(
                 request.email().trim(),
-                request.password()
-        );
+                request.password());
 
         if (!valid) {
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
-                    "Invalid email or password"
-            );
+                    "Invalid email or password");
         }
 
         HttpSession oldSession = httpRequest.getSession(false);
@@ -64,11 +57,15 @@ public class AdminController {
 
     @PostMapping("/logout")
     public LoginResponse logout(HttpSession session) {
-        session.invalidate();
+        if (session != null) {
+            session.invalidate();
+        }
         return new LoginResponse(true, "Admin logged out");
     }
 
-    public record LoginRequest(String email, String password) {}
+    public record LoginRequest(String email, String password) {
+    }
 
-    public record LoginResponse(boolean success, String message) {}
+    public record LoginResponse(boolean success, String message) {
+    }
 }

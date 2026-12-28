@@ -5,10 +5,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/admin/access-requests")
-@CrossOrigin(
-        origins = "https://nibedita789.github.io",
-        allowCredentials = "true"
-)
 public class AdminAccessController {
 
     private final AccessRequestService accessRequestService;

@@ -4,6 +4,8 @@ import com.nibedita.vida.entity.AccessRequest;
 import com.nibedita.vida.entity.Visitor;
 import com.nibedita.vida.repository.AccessRequestRepository;
 import com.nibedita.vida.repository.VisitorRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.stereotype.Service;
@@ -11,9 +13,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class AccessRequestService {
+
+    private static final Logger logger = LoggerFactory.getLogger(AccessRequestService.class);
 
     private final AccessRequestRepository repository;
     private final VisitorRepository visitorRepository;
@@ -61,8 +66,7 @@ public class AccessRequestService {
                 "Visitor: " + visitor.getName()
                         + "\nEmail: " + visitor.getEmail()
                         + "\nReason: " + saved.getReason(),
-                "ACCESS_REQUEST"
-        );
+                "ACCESS_REQUEST");
 
         if (adminEmail != null && !adminEmail.isBlank()) {
             try {
@@ -72,10 +76,9 @@ public class AccessRequestService {
                         "Visitor: " + visitor.getName()
                                 + "\nEmail: " + visitor.getEmail()
                                 + "\nReason: " + saved.getReason()
-                                + "\nStatus: PENDING"
-                );
+                                + "\nStatus: PENDING");
             } catch (MailException ex) {
-                System.err.println("Access request email failed: " + ex.getMessage());
+                logger.error("Access request email failed: {}", ex.getMessage(), ex);
             }
         }
         return saved;
@@ -94,36 +97,53 @@ public class AccessRequestService {
             throw new IllegalStateException("Request already reviewed");
         }
 
-        if ("APPROVED".equals(decision)) {
+        String normalizedDecision = decision == null
+                ? ""
+                : decision.trim().toUpperCase(Locale.ROOT);
+
+        if ("APPROVED".equals(normalizedDecision) || "APPROVE".equals(normalizedDecision)) {
             if (accessHours < 1 || accessHours > 168) {
                 throw new IllegalArgumentException("Duration must be 1 to 168 hours");
             }
             request.setStatus("APPROVED");
             request.setExpiresAt(LocalDateTime.now().plusHours(accessHours));
-        } else if ("REJECTED".equals(decision)) {
+        } else if ("REJECTED".equals(normalizedDecision)
+                || "REJECT".equals(normalizedDecision)
+                || "DENY".equals(normalizedDecision)
+                || "DENIED".equals(normalizedDecision)) {
             request.setStatus("REJECTED");
             request.setExpiresAt(null);
         } else {
-            throw new IllegalArgumentException("Invalid decision");
+            throw new IllegalArgumentException("Invalid decision: " + decision);
         }
 
         request.setReviewedAt(LocalDateTime.now());
         AccessRequest saved = repository.save(request);
 
-        dashboardNotificationService.createNotification(
-                "Access Request " + saved.getStatus(),
-                "Visitor: " + saved.getVisitor().getName()
-                        + "\nEmail: " + saved.getVisitor().getEmail()
-                        + "\nStatus: " + saved.getStatus(),
-                "ACCESS_DECISION"
-        );
+        try {
+            dashboardNotificationService.createNotification(
+                    "Access Request " + saved.getStatus(),
+                    "Visitor: " + saved.getVisitor().getName()
+                            + "\nEmail: " + saved.getVisitor().getEmail()
+                            + "\nStatus: " + saved.getStatus(),
+                    "ACCESS_DECISION");
+        } catch (RuntimeException ex) {
+            logger.error("Dashboard notification failed for access request {}", saved.getId(), ex);
+        }
 
-        notificationService.sendDecisionNotification(saved.getId());
+        try {
+            notificationService.sendDecisionNotification(saved.getId());
+        } catch (RuntimeException ex) {
+            logger.error("Decision notification failed for access request {}", saved.getId(), ex);
+        }
+
         return saved;
     }
 
     public boolean hasValidAccess(Long visitorId) {
-        if (visitorId == null) return false;
+        if (visitorId == null) {
+            return false;
+        }
 
         return repository
                 .findFirstByVisitor_IdAndStatusOrderByExpiresAtDesc(visitorId, "APPROVED")
