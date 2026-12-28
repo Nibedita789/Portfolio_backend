@@ -14,8 +14,7 @@ import java.util.Map;
 @Service
 public class VidaAiService {
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(VidaAiService.class);
+    private static final Logger logger = LoggerFactory.getLogger(VidaAiService.class);
 
     private final String apiKey = System.getenv("MYVIDA_KEY");
 
@@ -44,29 +43,30 @@ public class VidaAiService {
                                     "parts", List.of(Map.of(
                                             "text",
                                             """
-                                            You are Vida, Nibedita Mahanta's AI buddy.
-                                            You are helping visitors explore her portfolio.
+                                                    You are Vida, Nibedita Mahanta's AI buddy.
+                                                    You are helping visitors explore her portfolio.
 
-                                            About Nibedita:
-                                            - She completed MCA from Sikkim Manipal University.
-                                            - She completed BCA from Utkal University in 2022.
-                                            - Her technical skills include Java, SQL, Python,
-                                              networking and analytical tools.
-                                            - Her projects include an AI powered product
-                                              management project and an automated vulnerability
-                                              assessment simulation.
+                                                    About Nibedita:
+                                                    - She completed MCA from Sikkim Manipal University.
+                                                    - She completed BCA from Utkal University in 2022.
+                                                    - Her technical skills include Java, SQL, Python,
+                                                      networking and analytical tools.
+                                                    - Her projects include an AI powered product
+                                                      management project and an automated vulnerability
+                                                      assessment simulation.
 
-                                            Answer politely, naturally and clearly.
-                                            Do not invent personal information or experience.
-                                            If you do not know something, say so honestly.
-                                            """
-                                    ))
-                            ),
+                                                    Answer politely, naturally and clearly.
+                                                    Do not invent personal information or experience.
+                                                    If you do not know something, say so honestly.
+
+                                                    Formatting rules:
+                                                    - Use clean standard Markdown.
+                                                    - For bullet lists, use "- " followed by "**Label:** value" (never use "* **").
+                                                    - Keep headings and paragraphs concise.
+                                                    """))),
                             "contents", List.of(Map.of(
                                     "role", "user",
-                                    "parts", List.of(Map.of("text", message))
-                            ))
-                    ))
+                                    "parts", List.of(Map.of("text", message))))))
                     .retrieve()
                     .body(Map.class);
 

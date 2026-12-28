@@ -63,6 +63,20 @@ public class AdminController {
         return new LoginResponse(true, "Admin logged out");
     }
 
+    @GetMapping("/me")
+    public MeResponse me(HttpServletRequest httpRequest) {
+        HttpSession session = httpRequest.getSession(false);
+        Object authed = session != null ? session.getAttribute("ADMIN_AUTHENTICATED") : null;
+        if (!Boolean.TRUE.equals(authed)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not authenticated");
+        }
+        String email = (String) session.getAttribute("ADMIN_EMAIL");
+        return new MeResponse(true, email);
+    }
+
+    public record MeResponse(boolean authenticated, String email) {
+    }
+
     public record LoginRequest(String email, String password) {
     }
 
